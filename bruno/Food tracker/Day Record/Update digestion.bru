@@ -1,0 +1,25 @@
+meta {
+  name: Update digestion
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/days/:date/digestion?value=3
+  body: none
+  auth: inherit
+}
+
+params:query {
+  value: 3
+}
+
+params:path {
+  date: 2025-05-29
+}
+
+body:json {
+  {
+    "digestion": 3
+  }
+}

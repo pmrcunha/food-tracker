@@ -1,0 +1,23 @@
+meta {
+  name: Update meal item
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/days/:date/:meal/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: 4
+  date: 2025-05-29
+  meal: lunch
+}
+
+body:json {
+  {
+    "description": "Corn cookies with ham and cheese"
+  }
+}

@@ -1,0 +1,21 @@
+meta {
+  name: List Day Records
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/days
+  body: none
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "breakfast": ["Coffee with lactose free milk", "Koldskal with raspberries"]
+  }
+}

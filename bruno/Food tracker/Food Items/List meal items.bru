@@ -1,0 +1,22 @@
+meta {
+  name: List meal items
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/days/:date/:meal
+  body: json
+  auth: inherit
+}
+
+params:path {
+  meal: breakfast
+  date: 2025-05-29
+}
+
+body:json {
+  {
+    "breakfast": []
+  }
+}

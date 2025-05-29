@@ -1,0 +1,25 @@
+meta {
+  name: Read Day Record
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/days/:date
+  body: none
+  auth: inherit
+}
+
+params:path {
+  date: 2025-05-29
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "breakfast": ["Coffee with lactose free milk", "Koldskal with raspberries"]
+  }
+}

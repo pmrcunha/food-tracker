@@ -1,0 +1,23 @@
+meta {
+  name: Delete meal item
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/:date/:meal/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: 
+  meal: breakfast
+  date: 2025-05-29
+}
+
+body:json {
+  {
+    "breakfast": []
+  }
+}
