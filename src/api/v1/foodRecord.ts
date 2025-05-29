@@ -11,7 +11,7 @@ const FoodRecordParams = z.object({
   id: z.string().optional(),
 });
 
-const paramsValidator = validator("param", (value, c) => {
+export const paramsValidator = validator("param", (value, c) => {
   const parsed = FoodRecordParams.safeParse(value);
   if (!parsed.success) {
     console.log(parsed);

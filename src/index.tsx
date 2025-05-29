@@ -1,18 +1,18 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import type { FC } from 'hono/jsx'
+import { jsxRenderer, useRequestContext } from 'hono/jsx-renderer'
+import { compress } from 'hono/compress'
 import { serveStatic } from '@hono/node-server/serve-static'
 import apiRoutes from "./api/index.js";
 
 import { db } from './db/db.js'
 import { Alert, AlertDescription, AlertTitle } from "./components/ui/alert.js";
-import { Input } from "./components/ui/input.js";
 import { Card, CardContent, CardTitle } from "./components/ui/card.js";
-import { Button } from "./components/ui/button.js";
-import { AddFoodItemButton } from '@/components/add-food-item-button.js'
 import { MealInputCard } from '@/components/meal-input-card.js'
-import { days } from "./db/schema.js";
+import { days, foodRecords } from "./db/schema.js";
 import { eq } from "drizzle-orm";
+import { paramsValidator } from "./api/v1/foodRecord.js";
 
 
 type Meal = "breakfast" | "lunch" | "snack" | "dinner";
@@ -20,18 +20,48 @@ const digestionDescriptions = ["Argh!", "Dunno", "Meh", "Alright", "Great!"]
 
 // setup Hono
 const app = new Hono();
+app.use(compress())
 
-app.use('/static/*', serveStatic({ root: './' }))
+app.use('/static/*', serveStatic({
+  root: './', precompressed: true, onFound: (_path, c) => {
+    c.header('Cache-Control', 'max-age=3600')
+  }
+}))
 app.use('/favicon.ico', serveStatic({ path: './orfeu.svg', root: './static/' }))
 app.route("/api", apiRoutes);
 
+app.use(
+  '*',
+  jsxRenderer(
+    ({ children }) => {
+      return (
+        <html lang="en">
+          <head>
+            <title>Food Tracker</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <meta name="description" content="A tool to track what you eat when doing an elimination diet." />
+            <link href="/static/styles.css" rel="stylesheet" />
+            <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+            <script defer src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+          </head>
+          <body class="p-8 bg-slate-100 max-w-[960px] mx-auto">{children}</body>
+        </html>
+      )
+    },
+    { docType: true }
+  )
+)
+
 const Layout: FC = (props) => {
   return (
-    <html>
+    <html lang="en">
       <head>
+        <title>Food Tracker</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="A tool to track what you eat when doing an elimination diet." />
         <link href="/static/styles.css" rel="stylesheet" />
         <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
-        <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+        <script defer src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
       </head>
       <body class="p-8 bg-slate-100 max-w-[960px] mx-auto">{props.children}</body>
     </html>
@@ -98,17 +128,17 @@ app.get('/:date/add', async (c) => {
   });
   const digestion = day?.digestion;
 
-  return c.html(<Layout>
+  return c.render(<>
     <h1 class="text-2xl font-semibold">{date}</h1>
     <Alert className="my-8 py-4">
       <AlertTitle>Website under construction</AlertTitle>
       <AlertDescription>Expect rough edges</AlertDescription>
     </Alert>
     <div class="flex flex-col gap-8">
-      <MealInputCard meal="Breakfast" mealDescription="The first meal of the day!" foodItems={meals.breakfast} />
-      <MealInputCard meal="Lunch" mealDescription="Get that belly full!" foodItems={meals.lunch} />
-      <MealInputCard meal="Afternoon Snack" mealDescription="That quick bite after work" foodItems={meals.snack} />
-      <MealInputCard meal="Dinner" mealDescription="Never go to bed hungry!" foodItems={meals.dinner} />
+      <MealInputCard meal="breakfast" date={date} foodItems={meals.breakfast} />
+      <MealInputCard meal="lunch" date={date} foodItems={meals.lunch} />
+      <MealInputCard meal="snack" date={date} foodItems={meals.snack} />
+      <MealInputCard meal="dinner" date={date} foodItems={meals.dinner} />
       <Card className="p-8">
         <CardTitle className="text-lg font-medium">Digestion 💩</CardTitle>
         <CardContent className="px-0">
@@ -153,8 +183,7 @@ app.get('/:date/add', async (c) => {
           </div>
         </CardContent>
       </Card>
-    </div>
-  </Layout >)
+    </div></>)
 })
 
 app.patch("/:date/digestion", async (c) => {
@@ -211,6 +240,46 @@ app.patch("/:date/digestion", async (c) => {
       {digestion && <div class="text-4xl font-semibold">{digestion ? digestionDescriptions[digestion - 1] : ''}</div>
       }
     </div></>)
+})
+
+app.post("/:date/:meal", paramsValidator, async (c) => {
+  const { date, meal: mealString } = c.req.param()
+  const meal = mealString as Meal;
+  const payload = await c.req.parseBody();
+  console.log(date, meal, payload['food'])
+
+  const description = payload['food']
+  if (typeof description !== 'string') {
+    c.status(400)
+    return c.html(<div>Invalid input!</div>)
+  }
+
+  const dayRecord = await db.query.days.findFirst({
+    where: (days, { eq }) => eq(days.date, date),
+    columns: { id: true },
+  });
+
+  if (!dayRecord) {
+    c.status(400);
+    return c.json({ error: "No record exists for this date" });
+  }
+
+  const recordDb: typeof foodRecords.$inferInsert = {
+    date,
+    dayRecordId: dayRecord.id,
+    meal,
+    description,
+  };
+  await db.insert(foodRecords).values(recordDb);
+  const newItems = await db.query.foodRecords.findMany({
+    where: (items, { eq, and }) => and(eq(items.date, date), eq(items.meal, meal))
+  })
+  return c.html(<>
+    {newItems.map(item =>
+      <tr>
+        <td>{item.description}</td>
+      </tr>)}
+  </>)
 })
 
 serve(
