@@ -13,6 +13,7 @@ import { MealInputCard } from '@/components/meal-input-card.js'
 import { days, foodRecords } from "./db/schema.js";
 import { eq } from "drizzle-orm";
 import { paramsValidator } from "./api/v1/foodRecord.js";
+import { html } from "hono/html";
 
 
 type Meal = "breakfast" | "lunch" | "snack" | "dinner";
@@ -41,10 +42,81 @@ app.use(
             <meta name="viewport" content="width=device-width, initial-scale=1" />
             <meta name="description" content="A tool to track what you eat when doing an elimination diet." />
             <link href="/static/styles.css" rel="stylesheet" />
+            <script src="/static/toaster.js" defer />
+             <script>{html`
+              document.addEventListener('alpine:init', () => {
+                window.basecoat.registerToast(Alpine);
+              });
+            `}</script>           
             <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
             <script defer src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
           </head>
-          <body class="p-8 bg-slate-100 max-w-[960px] mx-auto">{children}</body>
+          <body class="p-8 bg-slate-100 max-w-[960px] mx-auto">
+            {children}
+            <div id="toaster" class="toaster"></div>
+            <template id="toast-template">
+              <div class="toast" role="status" aria-atomic="true" x-bind="$toastBindings">
+                <div class="toast-content">
+                  <div class="flex items-center justify-between gap-x-3 p-4 [&>svg]:size-4 [&>svg]:shrink-0 [&>[role=img]]:size-4 [&>[role=img]]:shrink-0 [&>[role=img]>svg]:size-4">
+                    <template x-if="config.icon">
+                      <span aria-hidden="true" role="img" x-html="config.icon"></span>
+                    </template>
+                    <template x-if="!config.icon && config.category === 'success'">
+                      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check-icon lucide-circle-check">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="m9 12 2 2 4-4" />
+                      </svg>
+                    </template>
+                    <template x-if="!config.icon && config.category === 'error'">
+                      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-x-icon lucide-circle-x">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="m15 9-6 6" />
+                        <path d="m9 9 6 6" />
+                      </svg>
+                    </template>
+                    <template x-if="!config.icon && config.category === 'info'">
+                      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info-icon lucide-info">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 16v-4" />
+                        <path d="M12 8h.01" />
+                      </svg>
+                    </template>
+                    <template x-if="!config.icon && config.category === 'warning'">
+                      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert-icon lucide-triangle-alert">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+                        <path d="M12 9v4" />
+                        <path d="M12 17h.01" />
+                      </svg>
+                    </template>
+                    <section class="flex-1 flex flex-col gap-0.5 items-start">
+                      <template x-if="config.title">
+                        <h2 class="font-medium" x-text="config.title"></h2>
+                      </template>
+                      <template x-if="config.description">
+                        <p class="text-muted-foreground" x-text="config.description"></p>
+                      </template>
+                    </section>
+                    <template x-if="config.action || config.cancel">
+                      <footer class="flex flex-col gap-1 self-start">
+                        <template x-if="config.action?.click">
+                          <button type="button" class="btn h-6 text-xs px-2.5 rounded-sm" x-on:click="executeAction(config.action.click)" x-text="config.action.label"></button>
+                        </template>
+                        <template x-if="config.action?.url">
+                          <a href="config.action.url" class="btn h-6 text-xs px-2.5 rounded-sm" x-text="config.action.label"></a>
+                        </template>
+                        <template x-if="config.cancel?.click">
+                          <button type="button" class="btn-outline h-6 text-xs px-2.5 rounded-sm" x-on:click="executeAction(config.cancel.click)" x-text="config.cancel.label"></button>
+                        </template>
+                        <template x-if="config.cancel?.url">
+                          <a href="config.cancel.url" class="btn-outline h-6 text-xs px-2.5 rounded-sm" x-text="config.cancel.label"></a>
+                        </template>
+                      </footer>
+                    </template>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </body>
         </html>
       )
     },
@@ -52,25 +124,9 @@ app.use(
   )
 )
 
-const Layout: FC = (props) => {
-  return (
-    <html lang="en">
-      <head>
-        <title>Food Tracker</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="description" content="A tool to track what you eat when doing an elimination diet." />
-        <link href="/static/styles.css" rel="stylesheet" />
-        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
-        <script defer src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
-      </head>
-      <body class="p-8 bg-slate-100 max-w-[960px] mx-auto">{props.children}</body>
-    </html>
-  )
-}
-
 const Top: FC<{ messages: { date: string; foodRecords: { meal: string; description: string }[] }[] }> = (props) => {
   return (
-    <Layout>
+    <>
       <h1 class="text-2xl font-semibold">Food Tracker</h1>
       <ul class="flex flex-col gap-8">
         {props.messages.map((message) => {
@@ -95,7 +151,7 @@ const Top: FC<{ messages: { date: string; foodRecords: { meal: string; descripti
           </li>
         })}
       </ul>
-    </Layout>
+    </>
   )
 }
 
@@ -246,10 +302,9 @@ app.post("/:date/:meal", paramsValidator, async (c) => {
   const { date, meal: mealString } = c.req.param()
   const meal = mealString as Meal;
   const payload = await c.req.parseBody();
-  console.log(date, meal, payload['food'])
 
   const description = payload['food']
-  if (typeof description !== 'string') {
+  if (typeof description !== 'string' || description.length === 0) {
     c.status(400)
     return c.html(<div>Invalid input!</div>)
   }

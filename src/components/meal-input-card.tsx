@@ -31,7 +31,7 @@ export function MealInputCard({ date, meal, foodItems }: Props) {
         <p>{mealToDescription[meal]}</p>
       </div>
     </header>
-    <section>
+    <section x-data>
       <table class="table mb-8">
         <thead>
           <tr>
@@ -45,7 +45,18 @@ export function MealInputCard({ date, meal, foodItems }: Props) {
             </tr>)}
         </tbody>
       </table>
-      <form class="form grid gap-6" hx-post={`/${date}/${meal}`} hx-target={`#food-items-${meal}`} hx-on--after-request="this.reset()">
+      <form class="form grid gap-6" hx-post={`/${date}/${meal}`} hx-target={`#food-items-${meal}`} hx-on--after-request="if(event.detail.successful) this.reset()"
+    x-on:submit="
+    $toast({
+      category: 'success',
+      title: 'Food item added!',
+      description: 'Your food item has been saved.',
+      action: {
+        label: 'Dismiss',
+        click: 'open = false'
+      }
+    })
+    ">
         <div class="grid gap-2">
           <label for="food">What else did you eat?</label>
           <span class="flex flex-row justify-between gap-4"><input type="text" id="food" name="food" placeholder="Kefir with berries" /> <AddFoodItemButton type="submit" /></span>
