@@ -67,7 +67,7 @@ app.delete("/:date/:meal/:id", paramsValidator, async (c) => {
 app.put("/:date/:meal/:id", paramsValidator, async (c) => {
   const payload = await c.req.json();
   const { date, meal, id } = c.req.valid("param");
-  if (!id) {
+  if (typeof id !== "number") {
     c.status(400);
     return c.json({ error: "ID is required" });
   }
