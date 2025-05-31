@@ -10,6 +10,7 @@ import { db } from './db/db.js'
 import { Alert, AlertDescription, AlertTitle } from "./components/ui/alert.js";
 import { Card, CardContent, CardTitle } from "./components/ui/card.js";
 import { MealInputCard } from '@/components/meal-input-card.js'
+import {Sidebar} from '@/components/sidebar.js'
 import { days, foodRecords } from "./db/schema.js";
 import { eq } from "drizzle-orm";
 import { paramsValidator } from "./api/v1/foodRecord.js";
@@ -34,7 +35,14 @@ app.route("/api", apiRoutes);
 app.use(
   '*',
   jsxRenderer(
-    ({ children }) => {
+    async ({ children }) => {
+
+  const dayRecords = await db.query.days.findMany({
+    with: {
+      foodRecords: true,
+    },
+  });
+
       return (
         <html lang="en">
           <head>
@@ -43,16 +51,31 @@ app.use(
             <meta name="description" content="A tool to track what you eat when doing an elimination diet." />
             <link href="/static/styles.css" rel="stylesheet" />
             <script src="/static/toaster.js" defer />
+            <script src="/static/sidebar.js" defer />
              <script>{html`
               document.addEventListener('alpine:init', () => {
                 window.basecoat.registerToast(Alpine);
+                window.basecoat.registerSidebar(Alpine);
               });
             `}</script>           
             <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
             <script defer src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
           </head>
-          <body class="p-8 bg-slate-100 max-w-[960px] mx-auto">
-            {children}
+          <body class="">
+<Sidebar dayRecords={dayRecords} />
+            <main>
+<header className="group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 flex h-12 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear">
+      <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
+        {/* <SidebarTrigger className="-ml-1" /> */}
+        {/* <Separator */}
+        {/*   orientation="vertical" */}
+        {/*   className="mx-2 data-[orientation=vertical]:h-4" */}
+        {/* /> */}
+        <h1 className="text-base font-medium">Documents</h1>
+      </div>
+    </header>
+            <div class="p-8 bg-slate-100 max-w-[960px] mx-auto">{children}</div>
+            </main>
             <div id="toaster" class="toaster"></div>
             <template id="toast-template">
               <div class="toast" role="status" aria-atomic="true" x-bind="$toastBindings">
@@ -124,49 +147,29 @@ app.use(
   )
 )
 
-const Top: FC<{ messages: { date: string; foodRecords: { meal: string; description: string }[] }[] }> = (props) => {
-  return (
-    <>
-      <h1 class="text-2xl font-semibold">Food Tracker</h1>
-      <ul class="flex flex-col gap-8">
-        {props.messages.map((message) => {
-          return <li class="block">
-            <h2 class="text-xl">{message.date}</h2>
-            <h3 class="text-lg font-semibold">Breakfast</h3>
-            <ul class="list-disc list-inside">
-              {message.foodRecords.filter(record => record.meal === 'breakfast').map(record => <li>{record.description}</li>)}
-            </ul>
-            <h3 class="text-lg font-semibold">Lunch</h3>
-            <ul class="list-disc list-inside">
-              {message.foodRecords.filter(record => record.meal === 'lunch').map(record => <li>{record.description}</li>)}
-            </ul>
-            <h3 class="text-lg font-semibold">Afternoon Snack</h3>
-            <ul class="list-disc list-inside">
-              {message.foodRecords.filter(record => record.meal === 'snack').map(record => <li>{record.description}</li>)}
-            </ul>
-            <h3 class="text-lg font-semibold">Dinner</h3>
-            <ul class="list-disc list-inside">
-              {message.foodRecords.filter(record => record.meal === 'dinner').map(record => <li>{record.description}</li>)}
-            </ul>
-          </li>
-        })}
-      </ul>
-    </>
-  )
-}
-
 app.get('/', async (c) => {
-
   const dayRecords = await db.query.days.findMany({
     with: {
       foodRecords: true,
     },
   });
-  return c.html(<Top messages={dayRecords} />)
+
+  return c.render(<>
+<main x-data>
+  <button type="button" x-on:click="$dispatch('sidebar:toggle')">Toggle sidebar</button>
+  <h1>Content</h1>
+      <div>{dayRecords.map(day => <div>{JSON.stringify(day)}</div>)}</div>
+</main></>)
 })
 
 app.get('/:date/add', async (c) => {
   const { date } = c.req.param()
+  const allDayRecords = await db.query.days.findMany({
+    with: {
+      foodRecords: true,
+    },
+  });
+
   const day = await db.query.days.findFirst({
     where: (day, { eq }) => eq(day.date, date),
     with: {
