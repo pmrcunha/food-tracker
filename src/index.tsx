@@ -162,12 +162,22 @@ app.get('/', async (c) => {
 
 app.get('/:date/add', async (c) => {
   const { date } = c.req.param()
-  const day = await db.query.days.findFirst({
+  let day;
+  day = await db.query.days.findFirst({
     where: (day, { eq }) => eq(day.date, date),
     with: {
       foodRecords: true,
     },
   });
+  console.log(day)
+  if(typeof day === 'undefined') {
+    const dayRecordDb: typeof days.$inferInsert = {
+      date,
+      userId: 1,
+    };
+    const record = await db.insert(days).values(dayRecordDb).returning();
+    day = {...record, foodRecords: [], digestion: undefined}
+  }
   const meals: Record<Meal, { id: number; description: string }[]> = {
     breakfast: [],
     lunch: [],
