@@ -5,12 +5,18 @@ type Props = {
 }
 
 export function Sidebar({ dayRecords }: Props) {
+  const today = new Date().toISOString().slice(0, 10)
+  console.log(today)
   return <div class="sidebar" data-uninitialized data-side="left" aria-hidden="false" x-data="sidebar(true)" x-bind="$main">
     <nav aria-label="Sidebar navigation">
       <section class="scrollbar">
         <div role="group" aria-labelledby="group-label-content-1">
+          <header>
+            <ul><li>
+              <a href={`/${today}/add`}>Today</a>
+            </li></ul>
+          </header>
           <h3 id="group-label-content-1">Days</h3>
-
           <ul>
             {dayRecords.map(day => <li>
               <a href={`/${day.date}/add`}>

@@ -63,14 +63,12 @@ app.use(
           </head>
           <body class="">
 <Sidebar dayRecords={dayRecords} />
-            <main>
+            <main x-data>
 <header className="group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 flex h-12 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear">
       <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
-        {/* <SidebarTrigger className="-ml-1" /> */}
-        {/* <Separator */}
-        {/*   orientation="vertical" */}
-        {/*   className="mx-2 data-[orientation=vertical]:h-4" */}
-        {/* /> */}
+                  <button class="btn-icon-ghost" {...{'@click': "$dispatch('sidebar:toggle')"}}>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panel-left"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg>
+                  </button>
         <h1 className="text-base font-medium">Documents</h1>
       </div>
     </header>
@@ -164,12 +162,6 @@ app.get('/', async (c) => {
 
 app.get('/:date/add', async (c) => {
   const { date } = c.req.param()
-  const allDayRecords = await db.query.days.findMany({
-    with: {
-      foodRecords: true,
-    },
-  });
-
   const day = await db.query.days.findFirst({
     where: (day, { eq }) => eq(day.date, date),
     with: {
@@ -189,10 +181,6 @@ app.get('/:date/add', async (c) => {
 
   return c.render(<>
     <h1 class="text-2xl font-semibold">{date}</h1>
-    <Alert className="my-8 py-4">
-      <AlertTitle>Website under construction</AlertTitle>
-      <AlertDescription>Expect rough edges</AlertDescription>
-    </Alert>
     <div class="flex flex-col gap-8">
       <MealInputCard meal="breakfast" date={date} foodItems={meals.breakfast} />
       <MealInputCard meal="lunch" date={date} foodItems={meals.lunch} />
@@ -201,7 +189,7 @@ app.get('/:date/add', async (c) => {
       <Card className="p-8">
         <CardTitle className="text-lg font-medium">Digestion 💩</CardTitle>
         <CardContent className="px-0">
-          <div id="digestion" class="grid grid-cols-2 gap-4 px-0">
+          <div id="digestion" class="grid sm:grid-cols-2 grid-cols-1 gap-4 px-0">
             <fieldset class="grid gap-3 max-w-sm">
               <label hx-patch={`/${date}/digestion?value=1`} hx-target="#digestion" class="label gap-3 items-start hover:bg-accent/50 rounded-lg border p-4 has-[input[type='radio']:checked]:border-green-600 has-[input[type='radio']:checked]:bg-green-50 dark:has-[input[type='radio']:checked]:border-green-900 dark:has-[input[type='radio']:checked]:bg-green-950">
                 <input checked={digestion === 1} type="radio" name="demo-radio-group-styled" value="no" class="input checked:bg-green-600 checked:border-green-600 dark:checked:bg-input/30 checked:before:bg-background dark:checked:before:bg-primary" />
@@ -235,7 +223,7 @@ app.get('/:date/add', async (c) => {
               </label>
             </fieldset>
 
-            <div class="h-full flex items-center justify-center ">
+            <div class="h-full hidden items-center justify-center sm:flex">
               {digestion && <div class="text-4xl font-semibold">{digestionDescriptions[digestion - 1]}</div>
               }
             </div>
