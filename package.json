@@ -5,7 +5,8 @@
     "dev": "tsx watch src/index.tsx",
     "build": "tsc",
     "start": "node dist/index.js",
-    "tailwind": "npx @tailwindcss/cli -i ./src/assets/styles.css -o ./static/styles.css --watch"
+    "tailwind": "npx @tailwindcss/cli -i ./src/assets/styles.css -o ./static/styles.css --watch",
+    "drizzle:studio": "drizzle-kit studio --port 3001"
   },
   "dependencies": {
     "@hono/node-server": "^1.14.3",
