@@ -1,0 +1,25 @@
+name: Push to Main
+run-name: Testing and deploying main
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+      - name: Login to local Gitea registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ vars.registry }}
+          username: ${{ vars.actions_user }}
+          password: ${{ secrets.RUNNER_GITEA_TOKEN }}
+      - name: Build and Push
+        run: |
+          docker build -t ${{ vars.registry }}/${{ gitea.repository }}:${{ gitea.sha }} .
+          docker push ${{ vars.registry }}/${{ gitea.repository }}:${{ gitea.sha }}
+          docker tag ${{ vars.registry }}/${{ gitea.repository }}:${{ gitea.sha }} ${{ vars.registry }}/${{ gitea.repository }}:latest
+          docker push ${{ vars.registry }}/${{ gitea.repository }}:latest
