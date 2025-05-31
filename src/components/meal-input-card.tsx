@@ -45,9 +45,10 @@ export function MealInputCard({ date, meal, foodItems }: Props) {
             </tr>)}
         </tbody>
       </table>
-      <form class="form grid gap-6" hx-post={`/${date}/${meal}`} hx-target={`#food-items-${meal}`} hx-on--after-request="if(event.detail.successful) this.reset()"
-    x-on:submit="
-    $toast({
+      <form class="form grid gap-6" hx-post={`/${date}/${meal}`} hx-target={`#food-items-${meal}`} hx-on--after-request="if(event.detail.successful) this.reset();" {...{
+        '@htmx:after-request': `
+if(event.detail.successful) {
+$toast({
       category: 'success',
       title: 'Food item added!',
       description: 'Your food item has been saved.',
@@ -55,8 +56,18 @@ export function MealInputCard({ date, meal, foodItems }: Props) {
         label: 'Dismiss',
         click: 'open = false'
       }
-    })
-    ">
+    })} else {
+$toast({
+      category: 'error',
+      title: 'Something went wrong!',
+      description: 'We could not save your food. Please reload and try again.',
+      action: {
+        label: 'Dismiss',
+        click: 'open = false'
+      }
+})
+}`}}
+      >
         <div class="grid gap-2">
           <label for="food">What else did you eat?</label>
           <span class="flex flex-row justify-between gap-4"><input type="text" id="food" name="food" placeholder="Kefir with berries" /> <AddFoodItemButton type="submit" /></span>
