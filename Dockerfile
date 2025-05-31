@@ -1,27 +1,36 @@
-FROM node:22-alpine AS base
+FROM node:22-alpine AS builder
 
-FROM base AS builder
-
+# Enable pnpm and install build deps
 RUN apk add --no-cache gcompat
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
 WORKDIR /app
 
-COPY package*json tsconfig.json src ./
+COPY src ./src
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 
-RUN npm ci && \
-    npm run build && \
-    npm prune --production
+RUN pnpm install --frozen-lockfile \
+    && pnpm run build \
+    && pnpm prune --production
 
-FROM base AS runner
+# Final clean stage without reusing base
+FROM node:22-alpine AS runner
 WORKDIR /app
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 hono
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 hono
 
-COPY --from=builder --chown=hono:nodejs /app/node_modules /app/node_modules
 COPY --from=builder --chown=hono:nodejs /app/dist /app/dist
+COPY --from=builder --chown=hono:nodejs /app/node_modules /app/node_modules
 COPY --from=builder --chown=hono:nodejs /app/package.json /app/package.json
+COPY local.db /app/
+COPY static /app/static
 
 USER hono
 EXPOSE 3000
+RUN ls /app
+ENV DB_FILE_NAME="file:local.db"
 
-CMD ["node", "/app/dist/index.js"]
+ENTRYPOINT ["node"]
+CMD ["/app/dist/index.js"]
