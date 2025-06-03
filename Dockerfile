@@ -14,8 +14,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json drizzle.confi
 COPY src /app/src
 RUN pnpm i --frozen-lockfile && pnpm run build
 COPY static /app/static
-# RUN mkdir -p /app/data && touch /app/data/data.db && chown -R hono:nodejs /app/data
-# RUN pnpm run db:push
+RUN rm -rf /etc/localtime \
+    && ln -s /usr/share/zoneinfo/Europe/Copenhagen /etc/localtime
 
 USER hono
 EXPOSE 3000
