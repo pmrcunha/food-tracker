@@ -152,12 +152,43 @@ app.get('/', async (c) => {
     },
   });
 
+  const days = dayRecords.map(day => {
+    const meals: Record<Meal, { id: number; description: string }[]> = {
+      breakfast: [],
+      lunch: [],
+      snack: [],
+      dinner: [],
+    };
+    day?.foodRecords.forEach((record) => {
+      meals[record.meal].push({ id: record.id, description: record.description });
+    });
+    return {...day, ...meals}
+  })
+
+
+
   return c.render(<>
-<main x-data>
-  <button type="button" x-on:click="$dispatch('sidebar:toggle')">Toggle sidebar</button>
-  <h1>Content</h1>
-      <div>{dayRecords.map(day => <div><h2>{day.date}</h2><p>{JSON.stringify(day.foodRecords)}</p></div>)}</div>
-</main></>)
+    <main x-data>
+      <h1 class="text-2xl font-extrabold">Records</h1>
+      <div class="mb-4">{days.map(day => <div>
+        <h2 class="text-xl font-semibold">{day.date}</h2>
+
+        {(['breakfast', 'lunch', 'snack', 'dinner'] as Meal[]).map((meal) => (<>
+          <table class="table mb-8">
+            <thead>
+              <tr>
+                <th>{meal.toUpperCase()}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {day[meal]?.map(item =>
+                <tr>
+                  <td>{item.description}</td>
+                </tr>)}
+            </tbody>
+          </table></>))}
+      </div>)}</div>
+    </main></>)
 })
 
 app.get('/:date/add', async (c) => {
