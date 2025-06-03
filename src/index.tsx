@@ -156,7 +156,7 @@ app.get('/', async (c) => {
 <main x-data>
   <button type="button" x-on:click="$dispatch('sidebar:toggle')">Toggle sidebar</button>
   <h1>Content</h1>
-      <div>{dayRecords.map(day => <div><h2>{day.date}</h2><p>{JSON.stringify(day)}</p></div>)}</div>
+      <div>{dayRecords.map(day => <div><h2>{day.date}</h2><p>{JSON.stringify(day.foodRecords)}</p></div>)}</div>
 </main></>)
 })
 
