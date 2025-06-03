@@ -18,7 +18,14 @@ export function Sidebar({ dayRecords }: Props) {
           </header>
           <h3 id="group-label-content-1">Days</h3>
           <ul>
-            {dayRecords.map(day => <li>
+            {dayRecords.filter(day => typeof day.date === 'string').sort((a, b) => {
+              if (!a.date || !b.date) throw new Error("Day without a date!");
+              const dateA = new Date(a.date);
+              const dateB = new Date(b.date);
+              if (dateA < dateB) return 1;
+              if (dateA > dateB) return -1;
+              return 0;
+            }).map(day => <li>
               <a href={`/${day.date}/add`}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m7 11 2-2-2-2" />
