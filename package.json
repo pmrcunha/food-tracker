@@ -6,7 +6,8 @@
     "build": "tsc && tsc-alias",
     "start": "node dist/index.js",
     "tailwind": "npx @tailwindcss/cli -i ./src/assets/styles.css -o ./static/styles.css --watch",
-    "drizzle:studio": "drizzle-kit studio --port 3001"
+    "db:studio": "drizzle-kit studio --port 3001",
+    "db:push": "drizzle-kit push"
   },
   "dependencies": {
     "@hono/node-server": "^1.14.3",
