@@ -18,19 +18,22 @@ RUN pnpm install --frozen-lockfile \
 FROM node:22-alpine AS runner
 WORKDIR /app
 
+USER root
+
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 hono
+COPY data.db /app/data/
+RUN chmod a+rw /app/data && chown -R hono /app/data
 
 COPY --from=builder --chown=hono:nodejs /app/dist /app/dist
 COPY --from=builder --chown=hono:nodejs /app/node_modules /app/node_modules
 COPY --from=builder --chown=hono:nodejs /app/package.json /app/package.json
-COPY local.db /app/
 COPY static /app/static
 
 USER hono
 EXPOSE 3000
 RUN ls /app
-ENV DB_FILE_NAME="file:local.db"
+ENV DB_FILE_NAME="file:data/data.db"
 
 ENTRYPOINT ["node"]
 CMD ["/app/dist/index.js"]
