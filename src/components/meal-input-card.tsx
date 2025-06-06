@@ -1,27 +1,26 @@
 import { AddFoodItemButton } from './add-food-item-button.js'
 
-type Meal = "breakfast" | "lunch" | "snack" | "dinner";
 type Props = {
   date: string;
-  meal: Meal;
+  meal: keyof typeof mealToTitle;
   foodItems: {
     description: string
   }[]
 }
 
-const mealToTitle: Record<Meal, string> = {
+const mealToTitle = {
   breakfast: "Breakfast",
   lunch: "Lunch",
   snack: "Afternoon Snack",
   dinner: "Dinner"
-}
+} as const;
 
-const mealToDescription: Record<Meal, string> = {
+const mealToDescription = {
   breakfast: "The first meal of the day!",
   lunch: "Get that belly full!",
   snack: "That quick bite after work",
   dinner: "Never go to bed hungry!"
-}
+} as const;
 
 export function MealInputCard({ date, meal, foodItems }: Props) {
   return <div class="card">

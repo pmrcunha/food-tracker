@@ -1,13 +1,11 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
-import type { FC } from 'hono/jsx'
-import { jsxRenderer, useRequestContext } from 'hono/jsx-renderer'
+import { jsxRenderer } from 'hono/jsx-renderer'
 import { compress } from 'hono/compress'
 import { serveStatic } from '@hono/node-server/serve-static'
 import apiRoutes from "./api/index.js";
 
 import { db } from './db/db.js'
-import { Alert, AlertDescription, AlertTitle } from "./components/ui/alert.js";
 import { Card, CardContent, CardTitle } from "./components/ui/card.js";
 import { MealInputCard } from '@/components/meal-input-card.js'
 import {Sidebar} from '@/components/sidebar.js'
@@ -18,7 +16,7 @@ import { html } from "hono/html";
 
 
 type Meal = "breakfast" | "lunch" | "snack" | "dinner";
-const digestionDescriptions = ["Argh!", "Dunno", "Meh", "Alright", "Great!"]
+const digestionDescriptions = ["Argh!", "Dunno", "Meh", "Alright", "Great!"] as const;
 
 // setup Hono
 const app = new Hono();
