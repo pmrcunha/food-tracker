@@ -9,6 +9,8 @@ a weekend and deployed it on my home server.
 It's a **Hono** server using **SQLite** and **Drizzle** for data persistence, 
 and **HTMX** and **Alpine** for the UI. Used [Basecoat](https://basecoatui.com/) as a component library, a clone of shadcn which only uses plain HTML and some Alpine.  
 
+<img width="2790" height="1582" alt="food-tracker-screenshot" src="https://github.com/user-attachments/assets/cc06f71e-302c-4d25-a565-bbae2f58b17a" />
+
 ## Usage
 
 ```sh
