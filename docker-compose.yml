@@ -1,0 +1,9 @@
+services:
+  food-tracker:
+    build: .
+    container_name: food-tracker
+    restart: unless-stopped
+    ports:
+      - 3337:3000
+    volumes:
+      - ./data:/app/data
